@@ -1,0 +1,217 @@
+---
+title: A Strandbeest leg as a robot gripper
+description: Theo Jansen's walking beach animals, the link ratios that make them walk, and eight versions of a gripper built from the leg.
+pubDate: 2026-11-26
+draft: false
+tags: [strandbeest, mechanisms, grippers, cad]
+---
+
+
+I recently got a 3D printer, and have been thinking about designing a new gripper for my SO-101 arm. When thinking about a design I got inspired again by the Strandbeesten of Theo Jansen and by the AI for Industry Challenge of Intrinsic. I used Theo Jansen's leg design during my studies as the locomotion method for a rescue robot. His leg design is ingenious: turn one crank, and the foot of a Strandbeest leg slides along a long, almost flat line, then lifts and swings back to start again. That is exactly the movement you want for a gripper that puts in and takes out connectors. The flat zone is pulling or pushing, depending on the direction of actuation, and at the ends it will either release or grasp.
+
+This post is about the first iterations of the gripper. First where it comes from, then why its proportions matter so much, and then the eight versions of the gripper I've built from it so far.
+
+Now let's start with some background on the Strandbeesten.
+
+## Strandbeesten by Theo Jansen
+
+Theo Jansen is a Dutch artist, born in 1948 in Scheveningen, who studied physics at TU Delft. Since 1990 he has been building *Strandbeesten*, "beach animals": walking skeletons made of yellow PVC electrical conduit. It's the tube every Dutch house is wired with, so it's cheap. According to Jansen it's also the only material that survives sun, sea, wind and sand; bamboo rots.
+
+The animals have no motor. They walk on wind energy. In a strong wind (force five) the tubes themselves catch enough wind to get an animal moving; in a gentle wind it needs large sails, and the minimum wind turned out to be about 15 km/h ([Aurum period](https://www.strandbeest.com/evolution?period=aurum)). Later animals also store wind: wings at the front flap in the breeze and drive pumps made of plastic tube, which fill a "stomach" of recycled plastic bottles with compressed air. That air drives pneumatic "muscles", a tube with a piston inside that pushes outwards, so the animal can move itself when the wind drops ([Vaporum period](https://www.strandbeest.com/evolution?period=vaporum)). To avoid blowing away, some animals carry an anchor, and in a herd they shelter each other ([Tepideem period](https://www.strandbeest.com/evolution?period=tepideem)).
+
+The idea started in his column in de Volkskrant (1986–2008), where he imagined creatures that pile up sand to raise the dunes against the rising sea. Since then the animals have evolved through about a dozen "periods". Joints went from tape to cable ties to tube stiffened with a heat gun. Later animals have a pneumatic "brain" that senses water and turns the animal around before it walks into the sea.
+
+A big animal weighs about 180 kg and uses 2–3 km of tube. Jansen builds in winter and tests on the beach in summer.
+
+The Strandbeesten are fascinating because a complex motion is driven by only one moving axle, which makes powered actuation relatively simple.
+
+<YouTube id="LewVEF2B_pM" title="Strandbeest Evolution 2017, Theo Jansen" />
+
+## The principle: a geometric ratio
+
+### One crank, one degree of freedom
+
+Each leg is a single mechanism with a single input. Once you know the crank angle, the position of every other part is fixed. Counting the frame, the leg has 8 rigid bodies (each triangle counts as one) and 10 pin joints, which gives a mobility of 3 × 7 − 2 × 10 = 1.
+
+Two rigid triangles do most of the work: an upper one hinged on the frame, and the foot triangle at the bottom. Working out where every joint is comes down to five steps of "where do these two circles intersect", which makes the leg easy to simulate.
+
+### The thirteen "holy numbers"
+
+Jansen didn't design these lengths by hand. Around 1990 he wrote a genetic algorithm on an Atari and let it simulate more than 1,500 legs over several months. Each leg was scored on how well it would walk: a flat foot path, enough ground clearance, no sharp cusps, and not too much time with the foot in the air. The best set of 13 lengths became his "holy numbers".
+
+| Number | Length | Role |
+|---|---|---|
+| `m` | 15.0 | the crank |
+| `a`, `l` | 38.0, 7.8 | horizontal and vertical offset between the two fixed pivots (not bars) |
+| `j`, `k` | 50.0, 61.9 | the two bars driven by the crank |
+| `b`, `d`, `e` | 41.5, 40.1, 55.8 | upper rigid triangle, hinged on the frame |
+| `c` | 39.3 | rocker from the frame to the lower knee |
+| `f` | 39.4 | bar from the upper triangle to the foot triangle |
+| `g`, `h`, `i` | 36.7, 65.7, 49.0 | foot triangle; its tip is the foot |
+
+<Gif
+  src="media/strandbeest/jansen-leg.gif"
+  alt="Animated Jansen linkage: the crank turns and the foot traces a loop with a long flat bottom"
+  caption="The holy-number leg. The red line is where the foot stays within ±0.5 units of its lowest point."
+/>
+
+With those numbers, the foot traces a loop 67.9 units long and 22.5 high, about 1.5 times the crank length. For 37% of a crank turn the foot stays within ±0.5 units of its lowest point while sliding 50 units forward. That flat bottom is the walking stroke; the high arc is the step forward.
+
+### Why the ratio matters, not the lengths
+
+The holy numbers have no units, so only their ratios count. Multiply all 13 by 0.4 and you get the same path at 0.4 times the size. That is my gripper: a 6 mm crank. Because they are ratios, you can also tune them to get different behavior.
+
+The ratio is also fragile. I scanned what happens when you change just one length by 10%, and in most cases the flat stroke collapses or the leg can't even be assembled.
+
+| Change one length by | Flat stroke (holy numbers: 50) |
+|---|---|
+| `h` −10% / +10% | 3.9 / 15.7 |
+| `k` −10% / +10% | 5.6 / leg can't be assembled |
+| `e` −10% / +10% | 7.5 / 17.6 |
+| `j` −10% / +10% | 10.8 / 19.2 |
+| `c` −10% / +10% | can't be assembled / can't be assembled |
+| `g` −10% / +10% | 49.3 / 42.4, the most forgiving one |
+
+<Gif
+  src="media/strandbeest/jansen-sensitivity-h.gif"
+  alt="Animated foot path while link h is varied by plus and minus ten percent; the flat bottom appears only near the original length"
+  caption="Only link h varies, between −10% and +10%."
+/>
+
+The table shows *that* the flat stroke is fragile, not *why*. What I can show is that some loops in the leg run close to their limit. Links `k` and `c` meet at the lower knee, and at one point in the turn the gap they have to span shrinks to 23.8. They can only bridge it if it stays above `k − c` = 22.6, so the margin is just 1.2 units. Near that limit the linkage passes force badly, and printed parts with a bit of play in every pin eat into it.
+
+The holy numbers are also tuned for walking, not for gripping. A 2026 study that also counts joint wear finds better compromises, with changes of up to 29%. A gripper also wants an even force along its stroke, and with a linkage that is not a given: how hard the jaw pushes depends on how fast it moves at that point. I work that out for v7 and v8 [below](#how-hard-does-it-grip).
+
+## From walking leg to gripper: the versions
+
+Turn the leg on its side and the foot becomes a fingertip. The flat bottom of the loop is a straight-line pinch, and the return arc lifts the finger off the object. I found only one published Jansen-linkage gripper (Zhang et al. 2025), and that one only exists in simulation.
+
+Versions 1 to 7 all use the holy numbers scaled by 0.4. Version 8 swaps the leg for a four-bar that copies v7's jaw motion. Every version is generated by a Python script and checked in CAD: joint positions against the kinematics model, collisions over a full turn, and gear mesh where there are gears. All versions, with their scripts, CAD files and build notes, are in my [CAD repo](https://github.com/kvgork/cad_models/tree/main/strandbeest_gripper).
+
+While prototyping I used some new tools. SolidCraft, a CAD package that is AI-native, in combination with Claude allowed me to quickly get new designs and iterate.
+
+### v1: one finger against an anvil
+
+<Gif width={420} src="media/strandbeest/v1-single-finger.webp" alt="CAD render of the v1 single Jansen finger on a servo" />
+
+The first version is designed as a single leg on an STS3215 servo, the same servo the SO-101 arm uses, pinching against a fixed anvil. It's made so I can move it around in SolidCraft and see how it moves.
+
+### v2: two mirrored fingers, a feeder
+
+Only one finger does not allow for the pulling and the pushing. So on to version 2. v2 mirrors the leg to get two fingers on one servo; a gear train turns the second crank the opposite way. Now I can move it around in software and see the movements.
+
+<Gif src="media/strandbeest/v2-dual-finger.gif" alt="Animated CAD view from above: two mirrored Jansen legs clamp together, slide, open and return" caption="v2 from above, one full crank turn." />
+
+But this does not allow for really grasping stuff.
+
+### v3: longer jaws, three ways
+
+So now with longer jaws to really grasp, I immediately saw that with single fingers it was not possible to let the jaws follow a straight line to get a straight grasp. So I tried three ways:
+
+- **v3a:** 25 mm jaws on a pivot at each foot, so they line up with the object.
+- **v3b:** a second leg per finger, forming a parallelogram.
+- **v3c:** accept the rotation and keep a short 5 mm nose.
+
+Version 3b, which doubles the leg structure per side so the legs work in parallel, is the one I continued with in v5.
+
+<Gif src="media/strandbeest/v3b-twin-legs.gif" alt="Animated CAD view from above of the v3b gripper: long jaws move in and out while staying parallel" caption="v3b: each jaw rides on two legs and stays parallel." />
+<Gif src="media/strandbeest/v3-variants.webp" alt="CAD renders of the three v3 variants side by side" caption="v3a, v3b, v3c." />
+
+### v4, v4a, v4b: by hand, then fully printed
+
+Now we have a design that we can test in the real world. So I made a new version that is actuated by hand and printable. The first design used nuts and bolts. But as this is also an experiment with 3D printing, I tried to print everything. So another version with straight printed pins, and a version with snapping pins. Version 4b was printed and tested, and it worked smoothly. But because of the loose jaws it was unusable for grasping.
+
+<Gif src="media/strandbeest/v4-thumb-wheel.gif" alt="Animated CAD view of the v4 hand-operated gripper turning" caption="v4: roll the thumb wheel." />
+<Gif width={520} src="media/strandbeest/v4b-snap-pins.webp" alt="CAD render of v4b with the printed snap pins highlighted in orange" caption="v4b: snap pins in orange." />
+<Gif width={360} src="media/strandbeest/printed-v4b.jpg" alt="The printed white v4b gripper on a cutting mat: one Jansen leg per finger, short jaws, a big knurled thumb wheel at the bottom" caption="The printed v4b." />
+
+### v5: parallel jaws, fully printed
+
+To fix the grasping, I combined the design of version 4b with version 3b. Now we have double legs. But this design became a mess of gears and too big, so v6 went for compact instead.
+
+<Gif width={420} src="media/strandbeest/v5-parallel-jaws.webp" alt="Top view of the v5 gripper with two legs per finger and long parallel jaws" />
+
+### v6: mirrored legs, compact
+
+<Gif width={420} src="media/strandbeest/v6-mirror-legs.webp" alt="Top view of the v6 gripper with mirrored legs and long slotted jaws" />
+
+Now a more compact version with more grasping area. This one was printed again. When I tried the cranks there was too much friction in the system. Because everything was attached from the bottom with pins, there was not enough rigidity for smooth operation.
+
+<Gif width={480} src="media/strandbeest/printed-v6.jpg" alt="The printed white v6 gripper: mirrored legs, two long slotted jaws marked JAW, and a large gear at the bottom" caption="The printed v6." />
+
+### v7: sandwich frame
+
+<Gif width={520} src="media/strandbeest/v7-sandwich.webp" alt="Isometric CAD render of v7 with two top plates on pillars above the mechanism" />
+
+Version 7 fixes version 6 by holding every fixed axis at both ends, between the base and two top plates on pillars. But this design was getting way too big again, with too many components.
+
+### v8: not a Strandbeest any more
+
+<Gif width={520} src="media/strandbeest/v8-four-bar.webp" alt="Isometric CAD render of the compact v8 four-bar gripper" />
+
+Version 8 replaces each Jansen leg with a four-bar: an eccentric on the crank gear, a coupler that carries the jaw, and a rocker. Where it matters, the jaw motion is the same as v7:
+
+| | v7 | v8 |
+|---|---|---|
+| Clamp gap | 1.53 mm | 1.53 mm |
+| Open | 19.50 mm | 19.44 mm |
+| Clamp-and-pull stroke | 19.9 mm | 20.5 mm |
+| Prints | 96 | 37 |
+| Gears | 9 | 6 |
+| Part numbers | 31 | 17 |
+
+Only the return path above the clamp stroke changes shape.
+
+<Gif src="media/strandbeest/v7-v8-motion.png" alt="Two plots comparing the jaw motion of v7 and v8. Left: the path of the jaw tip; both run along the same flat line for about 20 mm, then v7 lifts back in a short loop while v8 swings out to 37 mm in a long flat loop. Right: jaw lift against crank angle; both stay flat for about 125 to 130 degrees and peak at 9 mm." caption="Jaw motion of v7 (Jansen leg) and v8 (four-bar), from the kinematics models. Both clamp and pull along the same flat line for about 20 mm and open by the same 9 mm; only the way back differs." />
+
+This simplified the model a lot. Not only fewer parts and layers: the links that are left are also much more robust. But after printing and trying it, there was still a problem. There is a lot of friction in the system, so one of the smaller gears snapped off its small axle.
+
+<Gif width={480} src="media/strandbeest/printed-v8.jpg" alt="The printed black v8 gripper: a compact box with a top plate, two jaws sticking out on the right and gears at the edge" caption="The printed v8." />
+
+### v8b: idlers on posts
+
+<Gif width={360} src="media/strandbeest/v8b-moving.webp" alt="Video of the printed black v8b gripper: a hand turns the knob and the two jaws close and open in sync" caption="v8b, turned by hand." />
+
+This axle problem is fixed in version 8b. Part of the axle is now attached to the base plate, and the small axle is only used to fix it in place.
+
+This version runs smoothly!
+
+## How hard does it grip?
+
+With no friction in the joints, the work you put in at the cranks comes out at the jaws: torque × crank angle = force × jaw travel. So the force is the crank torque divided by how far the jaw moves per radian of crank turn. Where the jaw moves slowly it pushes hard, where it moves fast it pushes less. All crank gears turn at the same speed, so the numbers below are per N·m of crank torque. In v8 the knob sits on a crank shaft, so that is the torque at the knob.
+
+<Gif src="media/strandbeest/grip-force.png" alt="Two plots of force per newton metre of crank torque. Left, pull along the clamp stroke: v7 stays between about 100 and 160 newton over the 20 mm stroke, v8 starts above 300 and drops to about 60. Right, squeeze against object width: thin lines without friction are similar for v7 and v8; thick lines with friction show v8 well below v7 for objects up to about 12 mm." caption="Ideal forces per N·m of crank torque, from the kinematics models. Left: both jaws pulling together along the clamp stroke. Right: squeeze on an object, without friction (thin) and with the jaws sliding over a held object at μ = 0.3 (thick)." />
+
+### Pull
+
+Along the clamp stroke both jaws pull the object together. v7 pulls with 100 to 135 N per N·m over the middle 16 mm of the stroke, so its force is fairly even (1.3×). v8 starts high and drops to about 60 N per N·m at the end: 2.3× uneven. The four-bar copies the path of the jaw, but not the speed along it.
+
+### Squeeze
+
+When the jaws close on an object, the force depends on where on the closing path they touch it. A thin object is touched just before the clamp line, where the jaw comes down slowly, so it gets squeezed hard. Without friction v7 and v8 squeeze about the same. But while closing, the jaw also slides sideways: v8 3 to 6 times as far as it closes, v7 about 1.5 times. If the object is held in place, like a connector in its socket, that sliding works against friction. With μ = 0.3, v8 squeezes a 5 mm object with 57 N per N·m and v7 with 132 N.
+
+### In practice
+
+To get a feel for the numbers: pushing about 10 N with your fingertips on the rim of the 40 mm knob is 0.2 N·m. That gives v8 13 to 30 N of pull and about 11 N of squeeze on a 5 mm object, before the friction inside the gripper itself, and the v8 eccentrics have plenty of that.
+
+So v8 kept the shape of the motion, but not the force along it. That is something for the next step: tuning the ratios for force, not just for the path.
+
+## Status and next steps
+
+So far I have a stable base that allows for smooth motion. Now it is time to make it actually do something!
+
+<Gif src="media/strandbeest/printed-v4b-v6-v8.jpg" alt="Three printed grippers on a cutting mat: white v4b on the left, white v6 with long slotted jaws in the middle, black v8 on the right" caption="Printed: v4b (left), v6 (middle), v8 (right)." />
+
+A couple of next steps can be taken:
+
+- First, play around with the ratios and see if I can optimize the motions and forces.
+- Second, place the finger in such a way that it can grab cables.
+- Third, turn it into a real gripper that is servo controlled and can be attached to the SO-101.
+
+## Sources
+
+- Theo Jansen: [strandbeest.com](https://www.strandbeest.com), including the [evolution periods](https://www.strandbeest.com/evolution)
+- [Jansen's linkage on Wikipedia](https://en.wikipedia.org/wiki/Jansen%27s_linkage) (holy numbers, kinematics)
+- Zhang et al. 2025, *Design of a Linear Pinch Robot Hand … Using Jansen Linkage*, Forest Engineering 41(5)
+- Wang 2026, [arXiv:2606.22129](https://arxiv.org/abs/2606.22129) (holy numbers vs joint wear)
+- The CAD models and scripts: [kvgork/cad_models/strandbeest_gripper](https://github.com/kvgork/cad_models/tree/main/strandbeest_gripper)

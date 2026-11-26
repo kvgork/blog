@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../utils/url';
+---
+
+<BaseLayout title="About" description="About this blog and its author.">
+  <h1 class="page-title">About</h1>
+  <div class="prose">
+    <p>
+      I'm Koen. I build robot hardware and software: 3D-printed grippers, a tracked robot on a Jetson,
+      simulation tooling and RL for a small robot arm. This is where I keep notes on what worked and what didn't.
+    </p>
+    <ul>
+      <li><a href={withBase('posts/')}>posts</a></li>
+      <li><a href={withBase('tags/')}>tags</a></li>
+      <li><a href={withBase('rss.xml')}>rss</a></li>
+      <li><a href="https://github.com/kvgork">github.com/kvgork</a></li>
+    </ul>
+  </div>
+</BaseLayout>

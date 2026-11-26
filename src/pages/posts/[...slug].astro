@@ -1,0 +1,21 @@
+---
+import { render } from 'astro:content';
+import PostLayout from '../../layouts/PostLayout.astro';
+import { getPosts } from '../../utils/posts';
+import YouTube from '../../components/YouTube.astro';
+import Vimeo from '../../components/Vimeo.astro';
+import Gif from '../../components/Gif.astro';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<PostLayout {...post.data}>
+  {/* Media components are available in every .mdx post without importing them. */}
+  <Content components={{ YouTube, Vimeo, Gif }} />
+</PostLayout>

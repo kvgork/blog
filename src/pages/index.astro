@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostList from '../components/PostList.astro';
+import { getPosts } from '../utils/posts';
+import { withBase } from '../utils/url';
+import { SITE_DESCRIPTION } from '../consts';
+
+const posts = await getPosts();
+const recent = posts.slice(0, 5);
+---
+
+<BaseLayout>
+  <h1 class="page-title">Latest posts</h1>
+  <p class="lede">{SITE_DESCRIPTION}</p>
+  <PostList posts={recent} />
+  {
+    posts.length > recent.length && (
+      <p class="meta">
+        <a href={withBase('posts/')}>all posts</a>
+      </p>
+    )
+  }
+</BaseLayout>

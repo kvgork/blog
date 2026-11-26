@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostList from '../../components/PostList.astro';
+import { getPosts } from '../../utils/posts';
+import { withBase, tagSlug } from '../../utils/url';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const labels = new Map<string, string>();
+  for (const post of posts) {
+    for (const tag of post.data.tags) {
+      const slug = tagSlug(tag);
+      const seen = labels.get(slug);
+      if (seen === undefined) labels.set(slug, tag);
+      else if (seen.toLowerCase() !== tag.toLowerCase())
+        throw new Error(`Tags "${seen}" and "${tag}" map to the same URL /tags/${slug}/ — rename one`);
+    }
+  }
+  return [...labels].map(([slug, label]) => ({
+    params: { tag: slug },
+    props: {
+      label,
+      posts: posts.filter((p) => p.data.tags.some((t) => tagSlug(t) === slug)),
+    },
+  }));
+}
+
+const { label, posts } = Astro.props;
+---
+
+<BaseLayout title={`Tagged “${label}”`} description={`Posts tagged ${label}.`}>
+  <p class="meta"><a href={withBase('tags/')}>← All tags</a></p>
+  <h1 class="page-title">#{label}</h1>
+  <p class="lede">{posts.length} {posts.length === 1 ? 'post' : 'posts'}</p>
+  <PostList posts={posts} headingLevel="h2" />
+</BaseLayout>

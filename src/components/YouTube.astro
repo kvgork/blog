@@ -1,0 +1,23 @@
+---
+interface Props {
+  id: string;
+  title: string;
+  start?: number;
+}
+const { id, title, start } = Astro.props;
+const startAt = Number.isFinite(start) && start! > 0 ? Math.floor(start!) : 0;
+const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}${startAt ? `?start=${startAt}` : ''}`;
+---
+
+<figure class="embed">
+  <div class="embed-frame">
+    <iframe
+      src={src}
+      title={title}
+      loading="lazy"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allowfullscreen></iframe>
+  </div>
+  <figcaption>{title}</figcaption>
+</figure>

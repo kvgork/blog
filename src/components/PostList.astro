@@ -1,0 +1,30 @@
+---
+import type { Post } from '../utils/posts';
+import { withBase } from '../utils/url';
+import FormattedDate from './FormattedDate.astro';
+import TagList from './TagList.astro';
+
+interface Props {
+  posts: Post[];
+  headingLevel?: 'h2' | 'h3';
+}
+const { posts, headingLevel: Heading = 'h2' } = Astro.props;
+---
+
+<ul class="post-list">
+  {
+    posts.map((post) => (
+      <li>
+        <FormattedDate date={post.data.pubDate} />
+        <div>
+          <Heading>
+            <a href={withBase(`posts/${post.id}/`)}>{post.data.title}</a>
+            {post.data.draft && <span class="draft">[draft]</span>}
+          </Heading>
+          <p>{post.data.description}</p>
+          <TagList tags={post.data.tags} />
+        </div>
+      </li>
+    ))
+  }
+</ul>

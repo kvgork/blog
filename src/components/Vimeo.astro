@@ -1,0 +1,21 @@
+---
+interface Props {
+  id: string;
+  title: string;
+}
+const { id, title } = Astro.props;
+const src = `https://player.vimeo.com/video/${encodeURIComponent(id)}?dnt=1`;
+---
+
+<figure class="embed">
+  <div class="embed-frame">
+    <iframe
+      src={src}
+      title={title}
+      loading="lazy"
+      allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allowfullscreen></iframe>
+  </div>
+  <figcaption>{title}</figcaption>
+</figure>

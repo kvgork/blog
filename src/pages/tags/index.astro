@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPosts } from '../../utils/posts';
+import { withBase, tagSlug } from '../../utils/url';
+
+const posts = await getPosts();
+const counts = new Map<string, { label: string; count: number }>();
+for (const post of posts) {
+  for (const tag of post.data.tags) {
+    const slug = tagSlug(tag);
+    const entry = counts.get(slug) ?? { label: tag, count: 0 };
+    entry.count++;
+    counts.set(slug, entry);
+  }
+}
+const tags = [...counts.entries()].sort((a, b) => a[1].label.localeCompare(b[1].label));
+---
+
+<BaseLayout title="Tags" description="Browse posts by topic.">
+  <h1 class="page-title">Tags</h1>
+  <ul class="tag-list tag-cloud">
+    {
+      tags.map(([slug, { label, count }]) => (
+        <li>
+          <a href={withBase(`tags/${slug}/`)}>
+            #{label}
+            <span class="count">({count})</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</BaseLayout>

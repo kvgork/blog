@@ -1,0 +1,34 @@
+---
+import { SITE_TITLE } from '../consts';
+import { withBase } from '../utils/url';
+import { getPages } from '../utils/pages';
+import ThemeToggle from './ThemeToggle.astro';
+
+const path = Astro.url.pathname;
+const pageLinks = (await getPages())
+  .filter((p) => p.data.nav)
+  .map((p) => ({ href: withBase(`${p.id}/`), label: p.data.nav!.toLowerCase(), match: [`/${p.id}/`] }));
+const links = [
+  { href: withBase('posts/'), label: 'posts', match: ['/posts/'] },
+  ...pageLinks,
+  { href: withBase('tags/'), label: 'tags', match: ['/tags/'] },
+  { href: withBase('about/'), label: 'about', match: ['/about/'] },
+  ];
+const current = (match: string[]) => match.some((m) => path.includes(m));
+---
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="site-title" href={withBase('/')}>{SITE_TITLE}</a>
+    <nav class="site-nav" aria-label="Main">
+      {
+        links.map((l) => (
+          <a href={l.href} aria-current={current(l.match) ? 'page' : undefined}>
+            {l.label}
+          </a>
+        ))
+      }
+      <ThemeToggle />
+    </nav>
+  </div>
+</header>
